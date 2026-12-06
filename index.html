@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who funds alongside the Doris Duke Foundation?</title>
+<meta name="description" content="An interactive map of the foundations that pool or co-fund grant programs with the Doris Duke Foundation.">
+<style>
+:root{
+  --surface:#ffffff; --plane:#f9f9f9; --ink:#191919; --ink2:#666666; --hair:#e7e7e7; --axis:#c2c2c2;
+  --c-arts:#257de0; --c-child:#f47230; --c-env:#00b894; --c-med:#f2a600; --c-cross:#ee7fac; --c-bridges:#008a17; --c-multi:#8a8a8a;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--plane);font-size:15px;line-height:1.45}
+a{color:#1757ac}
+button,select,input{font:inherit;color:inherit}
+header{text-align:center;padding:22px 16px 6px}
+h1{font-size:clamp(22px,3.4vw,34px);font-weight:650;margin:0 0 4px;letter-spacing:-.01em}
+.sub{margin:0;color:var(--ink2)}
+.hint{margin:6px 0 0;color:var(--ink);font-weight:550;min-height:1.45em;transition:opacity .4s}
+.hint.gone{opacity:0}
+.controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:center;padding:10px 16px 12px;max-width:1280px;margin:0 auto}
+.group{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.group>.lbl{color:var(--ink2);font-size:13px;margin-right:2px}
+.chip,.btn{min-height:44px;padding:0 14px;border:1px solid var(--axis);background:var(--surface);border-radius:22px;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+.chip[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);font-weight:600}
+.chip:hover,.btn:hover{border-color:var(--ink)}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+select{min-height:44px;padding:0 10px;border:1px solid var(--axis);border-radius:8px;background:var(--surface);max-width:230px;cursor:pointer}
+input[type=range]{width:150px;height:44px;cursor:pointer;accent-color:var(--ink)}
+#yearOut{font-variant-numeric:tabular-nums;font-weight:600;min-width:9.5em;display:inline-block}
+:focus-visible{outline:3px solid #1757ac;outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:14px;max-width:1280px;margin:0 auto;padding:0 16px 28px;align-items:start}
+.graphcol{min-width:0}
+.graph{position:relative;background:var(--surface);border:1px solid var(--hair);border-radius:10px;overflow:hidden}
+svg#net{display:block;width:100%;height:min(72vh,720px);min-height:420px;touch-action:none;cursor:grab}
+svg#net.over{cursor:pointer}
+.counts{position:absolute;top:8px;right:8px;display:flex;gap:6px}
+.counts .btn{min-height:44px;border-radius:8px;border-color:var(--hair);background:rgba(255,255,255,.92);font-size:13px;padding:0 10px}
+.counts b{font-size:15px}
+.bigyear{position:absolute;top:2px;left:14px;font-size:64px;font-weight:700;color:#e2e2e2;pointer-events:none;display:none;font-variant-numeric:tabular-nums}
+.playing .bigyear{display:block}
+.tip{position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--axis);border-radius:8px;padding:8px 10px;font-size:13px;max-width:260px;display:none;z-index:3}
+.tip b{display:block;margin-bottom:2px}
+.tip .more{color:var(--ink2);margin-top:4px;display:block}
+.tip ul{margin:2px 0 0;padding-left:16px}
+.empty{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;background:rgba(255,255,255,.85);text-align:center;padding:20px}
+/* graph marks */
+.link{stroke:var(--axis);stroke-width:.6;opacity:.3;fill:none}
+.link.ddf{stroke:var(--ink);opacity:.2}
+.hit{stroke:transparent;stroke-width:14;fill:none;pointer-events:stroke;cursor:pointer}
+.node circle.mark{stroke:var(--surface);stroke-width:2}
+.node.nofig circle.mark{fill-opacity:.42}
+.nlabel,.plabel{font-size:11px;fill:var(--ink);fill-opacity:.9;paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round;pointer-events:none}
+.nlabel{display:none}
+.nlabel.lab,.names .nlabel.hl,.nlabel.sel,.nlabel.hov{display:block}
+.nlabel.ddf{font-weight:650;font-size:12px}
+.dim .nlabel:not(.hl):not(.hov){display:none}
+.plabel{font-size:11.5px;font-weight:600;fill:var(--ink2);fill-opacity:1;pointer-events:all;cursor:pointer}
+.plabel:hover,.plabel.on{fill:var(--ink);text-decoration:underline}
+.node,.link,.plabel{transition:opacity .25s}
+.narrow .nlabel,.narrow .plabel{font-size:15px}
+.narrow .nlabel.ddf{font-size:16px}
+.hidden{display:none!important}
+.dim .node:not(.hl){opacity:.13}
+.dim .link:not(.hl){opacity:.04}
+.dim .link.hl{opacity:.55}
+.dim .plabel:not(.on){opacity:.3}
+.node.hov circle.mark,.node.sel circle.mark{stroke:var(--ink);stroke-width:2}
+.node:focus{outline:none}
+.node:focus-visible circle.mark{stroke:#1757ac;stroke-width:3.5}
+.plabel:focus-visible{outline:3px solid #1757ac}
+/* legend */
+.legend{display:flex;flex-wrap:wrap;gap:8px 26px;padding:12px 4px 4px;font-size:13px;color:var(--ink2)}
+.legend h2{font-size:12px;text-transform:uppercase;letter-spacing:.05em;margin:0 0 4px;color:var(--ink2);font-weight:600}
+.legend .row{display:flex;align-items:center;gap:7px;margin:2px 0;color:var(--ink)}
+.legend svg{flex:none}
+details{margin:10px 4px 0;font-size:14px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+details p,details li{color:var(--ink);max-width:70ch}
+/* panel */
+.panel{background:var(--surface);border:1px solid var(--hair);border-radius:10px;padding:16px;min-height:300px;position:sticky;top:10px;max-height:calc(100vh - 20px);overflow:auto}
+.panel h2{font-size:19px;margin:0 0 6px;line-height:1.25}
+.panel h3{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink2);margin:16px 0 4px;font-weight:600}
+.panel p{margin:6px 0}
+.panel .meta{color:var(--ink2);font-size:13px}
+.panel .big{font-size:17px}
+.panel ul{list-style:none;margin:0;padding:0}
+.panel li{border-top:1px solid var(--hair)}
+.panel li:first-child{border-top:0}
+.rowbtn{width:100%;min-height:44px;background:none;border:0;text-align:left;padding:8px 4px;cursor:pointer;display:flex;gap:8px;align-items:center;border-radius:6px}
+.rowbtn:hover{background:#f2f2f2}
+.rowbtn .n{margin-left:auto;color:var(--ink2);font-size:13px;white-space:nowrap}
+.back{min-height:44px;border:0;background:none;padding:0 8px 0 0;cursor:pointer;color:#1757ac;font-weight:600}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:13px}
+.conf{font-size:13px;border-left:3px solid var(--axis);padding:4px 0 4px 10px;margin-top:10px;color:var(--ink)}
+.src a{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;padding:5px 0}
+@media (max-width:860px){
+  header{padding:12px 12px 2px}
+  h1{font-size:21px}
+  .sub{font-size:13px}
+  .hint{font-size:14px;margin-top:3px}
+  .controls{gap:6px 10px;padding:6px 12px 8px;justify-content:flex-start}
+  .group{flex-wrap:nowrap;max-width:100%}
+  .group>.lbl{white-space:nowrap}
+  #areaChips{flex-wrap:wrap;gap:5px}
+  #areaChips>.lbl{display:none}
+  .chip,.btn{padding:0 11px;white-space:nowrap;font-size:13.5px}
+  #yearOut{min-width:0;font-size:14px;white-space:nowrap}
+  input[type=range]{flex:1 1 60px;min-width:60px}
+  select{max-width:190px;font-size:14px}
+  main{grid-template-columns:1fr;padding:0 12px 24px}
+  .graphcol{display:contents}
+  .graph{order:1}.panel{order:2}.legend{order:3}details{order:4}
+  .panel{position:static;max-height:none}
+  svg#net{height:58vh;min-height:360px}
+  .bigyear{font-size:44px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Who funds alongside the Doris Duke Foundation?</h1>
+  <p class="sub" id="sub"></p>
+  <p class="hint" id="hint">Click a dot or a line for details. Scroll to zoom.</p>
+</header>
+
+<div class="controls">
+  <div class="group" id="areaChips" role="group" aria-label="Filter by DDF program area"><span class="lbl">Area</span></div>
+  <div class="group">
+    <label class="lbl" for="year">Announced by</label>
+    <input type="range" id="year" min="0" step="1" aria-describedby="yearOut">
+    <output id="yearOut" for="year"></output>
+    <button class="btn" id="play" aria-pressed="false">&#9654; Play</button>
+  </div>
+  <div class="group">
+    <label class="lbl" for="jump">Program</label>
+    <select id="jump" aria-label="Jump to a program"></select>
+    <button class="btn" id="reset">Reset</button>
+  </div>
+</div>
+
+<main>
+  <div class="graphcol">
+    <div class="graph" id="graph">
+      <svg id="net" role="group" aria-label="Network of funders that co-fund programs with the Doris Duke Foundation. Use Tab to move between funders and Enter to select."></svg>
+      <div class="bigyear" id="bigyear" aria-hidden="true"></div>
+      <div class="counts">
+        <button class="btn" id="btnFunders"></button>
+        <button class="btn" id="btnPrograms"></button>
+      </div>
+      <div class="tip" id="tip" role="status"></div>
+      <div class="empty" id="empty"><div>No programs match these filters.</div><button class="btn" id="emptyReset">Reset filters</button></div>
+    </div>
+
+    <div class="legend" id="legend" aria-label="Legend"></div>
+
+    <details id="about">
+      <summary>About this data</summary>
+      <div id="aboutBody"></div>
+    </details>
+  </div>
+
+  <aside class="panel" id="panel" aria-live="polite" aria-label="Details"></aside>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="data/ddf_network.js"></script>
+<script>
+(function(){
+"use strict";
+const D = window.DDF_DATA;
+const DDF = D.meta.ddf_id;
+const AREA_COLOR = {"Arts":"var(--c-arts)","Child Well-being":"var(--c-child)","Environment":"var(--c-env)","Medical Research":"var(--c-med)","Cross-program":"var(--c-cross)","Building Bridges":"var(--c-bridges)"};
+const MULTI = "var(--c-multi)";
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $ = id => document.getElementById(id);
+const money = n => n >= 1e9 ? "$" + (n/1e9).toFixed(n >= 1e9 * 10 ? 1 : 2).replace(/\.?0+$/,"") + " billion"
+                 : n >= 1e6 ? "$" + (n/1e6).toFixed(1).replace(/\.0$/,"") + " million"
+                 : "$" + Math.round(n).toLocaleString("en-US");
+const KIND_LABEL = {pledge:"pledged", goal:"fundraising goal", raised:"raised", awarded:"awarded", lead_grant:"DDF's lead grant only"};
+const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+if (window.matchMedia("(hover: none)").matches) document.getElementById("hint").textContent = "Tap a dot or a line for details. Pinch to zoom.";
+
+/* ---------- model ---------- */
+const P = new Map(D.programs.map(p => [p.id, p]));
+const F = new Map(D.funders.map(f => [f.id, Object.assign({}, f, {programs: []})]));
+D.programs.forEach(p => p.funders.forEach(c => F.get(c.id).programs.push(p)));
+const areasUsed = D.meta.areas.filter(a => D.programs.some(p => p.area === a));
+const years = Array.from(new Set(D.programs.map(p => p.year))).sort((a,b) => a-b);
+const maxEndow = d3.max(D.funders, f => f.id !== DDF && f.endowment ? f.endowment.amount_usd : 0);
+const box0 = document.getElementById("net").getBoundingClientRect();
+const NARROW = box0.width < 600;
+const W = NARROW ? 640 : 1000, H = Math.round(W * Math.max(.6, Math.min(1.7, box0.height / box0.width)));
+const RMIN = NARROW ? 8 : 6;
+const rScale = d3.scaleSqrt().domain([0, maxEndow]).range([RMIN + 1.5, NARROW ? 26 : 24]);
+
+const nodes = Array.from(F.values()).map(f => {
+  const areas = new Set(f.programs.map(p => p.area));
+  return Object.assign(f, {
+    isDDF: f.id === DDF,
+    r: f.id === DDF ? 27 : (f.endowment ? rScale(f.endowment.amount_usd) : RMIN),
+    color: f.id === DDF ? "var(--ink)" : (areas.size === 1 ? AREA_COLOR[f.programs[0].area] : MULTI)
+  });
+});
+const ddfNode = F.get(DDF);
+const others = nodes.filter(n => !n.isDDF).sort((a,b) => b.programs.length - a.programs.length || a.name.localeCompare(b.name));
+
+// links: DDF-to-funder, and funder-to-funder for each shared program
+const ddfLinks = others.map(f => ({a: ddfNode, b: f, programs: f.programs, ddf: true}));
+const pair = new Map();
+D.programs.forEach(p => {
+  const ids = p.funders.map(c => c.id).filter(id => id !== DDF);
+  for (let i = 0; i < ids.length; i++) for (let j = i+1; j < ids.length; j++) {
+    const k = ids[i] < ids[j] ? ids[i] + "|" + ids[j] : ids[j] + "|" + ids[i];
+    if (!pair.has(k)) pair.set(k, {a: F.get(ids[i]), b: F.get(ids[j]), programs: [], ddf: false});
+    pair.get(k).programs.push(p);
+  }
+});
+const coLinks = Array.from(pair.values());
+
+/* ---------- layout: programs sit on a ring around DDF, funders settle near their programs ---------- */
+const TOP = NARROW ? 84 : 18;   // room for the count buttons on phones
+const CX = W/2, CY = H/2 + (NARROW ? 30 : 0), RX = W * .36, RY = H * .37 - (NARROW ? 26 : 0);
+const ring = D.programs.slice().sort((a,b) => D.meta.areas.indexOf(a.area) - D.meta.areas.indexOf(b.area) || a.year - b.year);
+const wsum = d3.sum(ring, p => Math.sqrt(p.funders.length) + 1.2);
+const rnd = d3.randomLcg(7);   // fixed seed: the map looks the same on every visit
+let ang = -Math.PI/2;
+ring.forEach(p => {
+  const span = (Math.sqrt(p.funders.length) + 1.2) / wsum * Math.PI * 2;
+  p._a = ang + span/2; ang += span;
+  p._x = CX + Math.cos(p._a) * RX; p._y = CY + Math.sin(p._a) * RY;
+});
+nodes.forEach(n => {
+  if (n.isDDF) { n.x = n.fx = CX; n.y = n.fy = CY; return; }
+  n.tx = d3.mean(n.programs, p => p._x); n.ty = d3.mean(n.programs, p => p._y);
+  if (n.programs.length > 1) { n.tx = CX + (n.tx - CX) * 0.72; n.ty = CY + (n.ty - CY) * 0.72; }
+  n.x = n.tx + (rnd() - .5) * 30; n.y = n.ty + (rnd() - .5) * 30;
+});
+const sim = d3.forceSimulation(nodes).randomSource(rnd)
+  .force("x", d3.forceX(d => d.tx).strength(.22))
+  .force("y", d3.forceY(d => d.ty).strength(.22))
+  .force("collide", d3.forceCollide(d => d.r + (d.isDDF ? 22 : d.programs.length > 1 ? 16 : 5)).iterations(4))
+  .stop();
+for (let i = 0; i < 400; i++) sim.tick();
+nodes.forEach(n => { n.x = Math.max(n.r + 6, Math.min(W - n.r - 6, n.x)); n.y = Math.max(n.r + TOP, Math.min(H - n.r - 8, n.y)); });
+nodes.forEach(n => { n.fx = n.fy = null; });
+// program label position: just outside its single-program members
+ring.forEach(p => {
+  const own = p.funders.map(c => F.get(c.id)).filter(f => !f.isDDF && f.programs.length === 1);
+  const dx = Math.cos(p._a), dy = Math.sin(p._a);
+  if (own.length) {
+    const cx = d3.mean(own, d => d.x), cy = d3.mean(own, d => d.y);
+    const ext = d3.max(own, d => Math.hypot(d.x - cx, d.y - cy) + d.r);
+    p._lx = cx; p._ly = cy + (dy >= 0 ? ext + 18 : -(ext + 10));
+  } else { p._lx = p._x; p._ly = p._y; }
+  p._hw = (p.short || p.name).length * (NARROW ? 4.2 : 3.2) + 6;
+  p._anchor = "middle";
+});
+// keep program names inside the frame and off each other
+(function(){
+  const lh = NARROW ? 21 : 16;
+  const clamp = p => { p._lx = Math.max(p._hw, Math.min(W - p._hw, p._lx)); p._ly = Math.max(TOP, Math.min(H - 8, p._ly)); };
+  ring.forEach(clamp);
+  for (let it = 0; it < 80; it++) {
+    for (let i = 0; i < ring.length; i++) for (let j = i + 1; j < ring.length; j++) {
+      const a = ring[i], b = ring[j];
+      if (Math.abs(a._lx - b._lx) < a._hw + b._hw + 4 && Math.abs(a._ly - b._ly) < lh) {
+        const push = (lh - Math.abs(a._ly - b._ly)) / 2 + .5, up = a._ly <= b._ly ? a : b, dn = up === a ? b : a;
+        up._ly -= push; dn._ly += push;
+      }
+    }
+    ring.forEach(clamp);
+  }
+})();
+
+/* ---------- state ---------- */
+const state = {area: null, yi: years.length - 1, sel: null, stack: [{type: "home"}], playing: null, hov: null};
+const progVisible = p => (!state.area || p.area === state.area) && p.year <= years[state.yi];
+const funderVisible = f => f.programs.some(progVisible);
+
+/* ---------- svg ---------- */
+const svg = d3.select("#net").classed("narrow", NARROW).attr("viewBox", [0, 0, W, H]).attr("preserveAspectRatio", "xMidYMid meet");
+const root = svg.append("g");
+const gCo = root.append("g"), gDdf = root.append("g"), gHit = root.append("g"), gNode = root.append("g"), gText = root.append("g"), gLab = root.append("g");
+const line = d => `M${d.a.x},${d.a.y}L${d.b.x},${d.b.y}`;
+const coSel = gCo.selectAll("path").data(coLinks).join("path").attr("class", "link");
+const ddfSel = gDdf.selectAll("path").data(ddfLinks).join("path").attr("class", "link ddf");
+const hitSel = gHit.selectAll("path").data(ddfLinks).join("path").attr("class", "hit");
+const nodeSel = gNode.selectAll("g").data([ddfNode].concat(others)).join("g")
+  .attr("class", d => "node" + (d.isDDF ? " ddf lab" : "") + (!d.isDDF && !d.endowment ? " nofig" : "") + (!d.isDDF && (d.programs.length > 1 || d.r >= 10) ? " lab" : ""))
+  .attr("tabindex", 0).attr("role", "button")
+  .attr("aria-label", d => d.isDDF ? `${d.name}, centre of the network, ${d.programs.length} co-funded programs` : `${d.name}, ${d.programs.length} program${d.programs.length > 1 ? "s" : ""} with DDF`);
+nodeSel.append("circle").attr("class", "mark").attr("r", d => d.r).attr("fill", d => d.color);
+const LABCLS = d => "nlabel" + (d.isDDF ? " ddf lab" : "") + (!d.isDDF && (d.programs.length > 1 || (!NARROW && d.r >= 13)) ? " lab" : "");
+const textSel = gText.selectAll("text").data([ddfNode].concat(others)).join("text").attr("class", LABCLS)
+  .attr("text-anchor", "middle").attr("dy", d => d.isDDF ? d.r + 15 : -(d.r + 5)).text(d => d.isDDF ? d.name : d.label);
+const labSel = gLab.selectAll("text").data(ring).join("text").attr("class", "plabel")
+  .attr("x", d => d._lx).attr("y", d => d._ly).attr("text-anchor", d => d._anchor)
+  .attr("tabindex", 0).attr("role", "button").attr("aria-label", d => `Program: ${d.name}`).text(d => d.short || d.name);
+function position(){
+  coSel.attr("d", line); ddfSel.attr("d", line); hitSel.attr("d", line);
+  nodeSel.attr("transform", d => `translate(${d.x},${d.y})`);
+  textSel.attr("x", d => d.x).attr("y", d => d.y);
+}
+position();
+
+/* ---------- zoom, nearest-node hit testing (44px targets), drag ---------- */
+let k = 1;
+const zoom = d3.zoom().scaleExtent([.6, 6]).filter(e => (e.type === "wheel" || !nearest(e)) && !e.button)
+  .on("zoom", e => { k = e.transform.k; root.attr("transform", e.transform); });
+svg.call(zoom).on("dblclick.zoom", null);
+function nearest(e){
+  const src = e.sourceEvent || e, t = src.touches && src.touches[0] ? src.touches[0] : src;
+  const [x, y] = d3.pointer(t, root.node());
+  let best = null, bd = Infinity;
+  for (const n of nodes) {
+    if (!funderVisible(n)) continue;
+    const d = Math.hypot(n.x - x, n.y - y) * k, lim = Math.max(n.r * k + 3, 22);
+    if (d <= lim && d - n.r * k < bd) { bd = d - n.r * k; best = n; }
+  }
+  nearest.gap = bd;   // px between the pointer and the edge of that dot
+  return best;
+}
+svg.call(d3.drag().container(root.node()).clickDistance(5)
+  .filter(e => !e.button && !!nearest(e)).subject(e => nearest(e))
+  .on("drag", e => { e.subject.x = e.x; e.subject.y = e.y; position(); hideTip(); }));
+
+/* ---------- tooltip ---------- */
+const tip = $("tip"), graphEl = $("graph");
+function showTip(html, e){
+  tip.innerHTML = html; tip.style.display = "block";
+  const b = graphEl.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
+  let x = e.clientX - b.left + 14, y = e.clientY - b.top + 14;
+  if (x + tw > b.width - 6) x = e.clientX - b.left - tw - 14;
+  if (y + th > b.height - 6) y = e.clientY - b.top - th - 14;
+  tip.style.left = Math.max(6, x) + "px"; tip.style.top = Math.max(6, y) + "px";
+}
+function hideTip(){ tip.style.display = "none"; }
+const progLine = p => `${esc(p.short || p.name)}${p.amount_usd ? " <span style='color:var(--ink2)'>· " + money(p.amount_usd) + " " + KIND_LABEL[p.amount_kind] + "</span>" : ""}`;
+function nodeTip(n){
+  const ps = n.programs.filter(progVisible);
+  return `<b>${esc(n.name)}</b>` + (n.isDDF ? `${ps.length} co-funded programs shown`
+    : `<ul>${ps.map(p => `<li>${esc(p.short || p.name)}</li>`).join("")}</ul>`) + `<span class="more">Click for more info</span>`;
+}
+function linkTip(l){
+  const ps = l.programs.filter(progVisible);
+  return `<b>DDF + ${esc(l.b.label)}</b><ul>${ps.map(p => `<li>${progLine(p)}</li>`).join("")}</ul><span class="more">Click for more info</span>`;
+}
+function setHover(n){
+  if (state.hov === n) return;
+  state.hov = n; nodeSel.classed("hov", d => d === n); textSel.classed("hov", d => d === n); svg.classed("over", !!n);
+}
+svg.on("pointermove", e => {
+  if (e.pointerType === "touch") return;
+  const n = nearest(e);
+  if (n) { setHover(n); showTip(nodeTip(n), e); return; }
+  setHover(null);
+  const l = e.target.classList && e.target.classList.contains("hit") ? d3.select(e.target).datum() : null;
+  if (l && funderVisible(l.b)) { svg.classed("over", true); showTip(linkTip(l), e); } else hideTip();
+}).on("pointerleave", () => { setHover(null); hideTip(); });
+svg.on("click", e => {
+  if (e.defaultPrevented) return;
+  used();
+  const n = nearest(e);
+  if (n) return show({type: "funder", id: n.id});
+  if (e.target.classList && e.target.classList.contains("hit")) return show({type: "funder", id: d3.select(e.target).datum().b.id});
+  if (e.target.classList && e.target.classList.contains("plabel")) return;
+  resetAll();
+});
+nodeSel.on("keydown", (e, d) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); used(); show({type: "funder", id: d.id}); } })
+       .on("focus", (e, d) => setHover(d)).on("blur", () => setHover(null));
+labSel.on("click", (e, d) => {
+        e.stopPropagation(); used();
+        const n = nearest(e);   // a tap that lands on a dot under a program name selects the dot
+        show(n && nearest.gap <= 4 ? {type: "funder", id: n.id} : {type: "program", id: d.id});
+      })
+      .on("keydown", (e, d) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); used(); show({type: "program", id: d.id}); } });
+
+/* ---------- hint ---------- */
+let hintGone = false;
+function used(){ if (!hintGone) { hintGone = true; $("hint").classList.add("gone"); } }
+svg.on("wheel.hint", used).on("pointerdown.hint", used);
+
+/* ---------- controls ---------- */
+const chips = d3.select("#areaChips");
+chips.selectAll("button").data([null].concat(areasUsed)).join("button").attr("class", "chip")
+  .html(a => a ? `<span class="dot" style="background:${AREA_COLOR[a]}"></span>${esc(a)}` : "All")
+  .on("click", (e, a) => { used(); state.area = a; afterFilter(); });
+const yearEl = $("year"); yearEl.max = years.length - 1; yearEl.value = state.yi;
+yearEl.addEventListener("input", () => { used(); stopPlay(); state.yi = +yearEl.value; afterFilter(); });
+const playBtn = $("play");
+function stopPlay(){ if (state.playing) { clearInterval(state.playing); state.playing = null; } playBtn.innerHTML = "&#9654; Play"; playBtn.setAttribute("aria-pressed", "false"); graphEl.classList.remove("playing"); }
+playBtn.addEventListener("click", () => {
+  used();
+  if (state.playing) return stopPlay();
+  state.yi = state.yi >= years.length - 1 ? 0 : state.yi + 1; afterFilter();
+  playBtn.innerHTML = "&#10073;&#10073; Pause"; playBtn.setAttribute("aria-pressed", "true"); graphEl.classList.add("playing");
+  state.playing = setInterval(() => {
+    if (state.yi >= years.length - 1) return stopPlay();
+    state.yi++; afterFilter();
+  }, reduced ? 1600 : 1100);
+});
+const jump = $("jump");
+jump.innerHTML = `<option value="">Jump to a program…</option>` + areasUsed.map(a =>
+  `<optgroup label="${esc(a)}">${D.programs.filter(p => p.area === a).map(p => `<option value="${p.id}">${esc(p.short || p.name)}</option>`).join("")}</optgroup>`).join("");
+jump.addEventListener("change", () => { if (jump.value) { used(); show({type: "program", id: jump.value}); } });
+$("reset").addEventListener("click", resetAll);
+$("emptyReset").addEventListener("click", resetAll);
+$("btnFunders").addEventListener("click", () => { used(); show({type: "funders"}); });
+$("btnPrograms").addEventListener("click", () => { used(); show({type: "programs"}); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") resetAll(); });
+
+function resetAll(){
+  stopPlay(); state.area = null; state.yi = years.length - 1; state.stack = [{type: "home"}]; state.sel = null;
+  svg.transition().duration(reduced ? 0 : 350).call(zoom.transform, d3.zoomIdentity);
+  hideTip(); afterFilter();
+}
+function afterFilter(){
+  // drop a selection that the filters have hidden
+  const v = state.stack[state.stack.length - 1];
+  if ((v.type === "funder" && !funderVisible(F.get(v.id))) || (v.type === "program" && !progVisible(P.get(v.id)))) state.stack = [{type: "home"}];
+  render();
+}
+
+/* ---------- panel views ---------- */
+function show(view){
+  const top = state.stack[state.stack.length - 1];
+  if (top.type === view.type && top.id === view.id) return render();
+  // a selection made while it is filtered out clears the filters so it can be seen
+  if (view.type === "program" && !progVisible(P.get(view.id))) { state.area = null; state.yi = years.length - 1; stopPlay(); }
+  if (view.type === "funder" && !funderVisible(F.get(view.id))) { state.area = null; state.yi = years.length - 1; stopPlay(); }
+  state.stack.push(view); render();
+  if (NARROW && (view.type === "funder" || view.type === "program")) {
+    const pn = $("panel"), r = pn.getBoundingClientRect();
+    if (r.top > window.innerHeight - 140) window.scrollBy({top: r.top - (window.innerHeight - 260), behavior: reduced ? "auto" : "smooth"});
+  }
+}
+function back(){ if (state.stack.length > 1) state.stack.pop(); render(); }
+const areaTag = a => `<span class="tag"><span class="dot" style="background:${AREA_COLOR[a]}"></span>${esc(a)}</span>`;
+const backBtn = () => state.stack.length > 1 ? `<button class="back" data-back>&larr; Back</button>` : "";
+const funderRow = f => `<li><button class="rowbtn" data-funder="${f.id}"><span class="dot" style="background:${f.color}"></span>${esc(f.name)}<span class="n">${f.isDDF ? "" : f.programs.filter(progVisible).length + (f.programs.filter(progVisible).length === 1 ? " program" : " programs")}</span></button></li>`;
+const programRow = p => `<li><button class="rowbtn" data-program="${p.id}"><span class="dot" style="background:${AREA_COLOR[p.area]}"></span>${esc(p.short || p.name)}<span class="n">${p.year} · ${p.funders.length} funders</span></button></li>`;
+const host = u => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return u; } };
+
+function panelHTML(v){
+  const vp = D.programs.filter(progVisible), vf = others.filter(funderVisible);
+  if (v.type === "funder") {
+    const f = F.get(v.id), ps = f.programs.filter(progVisible);
+    const e = f.endowment;
+    return backBtn() + `<h2>${esc(f.name)}</h2>` +
+      (f.isDDF ? `<p class="meta">The centre of this map. Every other dot has funded at least one program together with DDF.</p>` : "") +
+      `<p class="big"><b>${ps.length}</b> ${f.isDDF ? "co-funded program" + (ps.length === 1 ? "" : "s") : "program" + (ps.length === 1 ? "" : "s") + " with DDF"}</p>` +
+      `<h3>${e && e.kind === "total assets" ? "Total assets" : "Endowment"}</h3>` +
+      (e ? `<p>${money(e.amount_usd)}${e.year ? " (" + e.year + ")" : " (year not stated)"} · <a href="${esc(e.source)}" target="_blank" rel="noopener">source: ${esc(host(e.source))}</a></p>${e.conflict ? `<p class="conf">${esc(e.conflict)}</p>` : ""}`
+         : `<p class="meta">Endowment not found.</p>`) +
+      (f.website ? `<p><a href="${esc(f.website)}" target="_blank" rel="noopener">${esc(host(f.website))} &#8599;</a></p>` : "") +
+      `<h3>Programs</h3><ul>${ps.map(programRow).join("")}</ul>`;
+  }
+  if (v.type === "program") {
+    const p = P.get(v.id);
+    const fs = p.funders.map(c => Object.assign({c}, {f: F.get(c.id)})).sort((a,b) => (b.f.isDDF - a.f.isDDF) || a.f.name.localeCompare(b.f.name));
+    const flagged = p.funders.filter(c => c.confidence && c.confidence !== "high");
+    return backBtn() + `<h2>${esc(p.name)}</h2><p>${areaTag(p.area)} <span class="meta">· ${p.year} · ${p.structure === "pooled" ? "Pooled fund" : "Co-funded"}</span></p>` +
+      `<h3>Amount</h3>` + (p.amount_usd ? `<p class="big"><b>${money(p.amount_usd)}</b> ${KIND_LABEL[p.amount_kind]}</p>` : `<p class="meta">Total not found.</p>`) +
+      `<p class="meta">${esc(p.amount_note)}</p>` +
+      (p.ddf_share_usd && p.amount_kind !== "lead_grant" ? `<p>DDF's share: <b>${money(p.ddf_share_usd)}</b></p>` : "") +
+      `<h3>How the money is combined</h3><p class="meta">${esc(p.structure_note)}</p>` +
+      `<h3>${p.funders.length} funders</h3><ul>${fs.map(x => funderRow(x.f)).join("")}</ul>` +
+      `<p class="conf"><b>Confidence: ${p.confidence}.</b> ${esc(p.notes)}${flagged.length ? " Less certain: " + flagged.map(c => esc(F.get(c.id).label) + " (" + c.confidence + ")").join(", ") + "." : ""}</p>` +
+      `<h3>Sources</h3><div class="src">${p.sources.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(host(u))} &#8599;</a>`).join("")}</div>`;
+  }
+  if (v.type === "funders") {
+    const list = vf.slice().sort((a,b) => b.programs.filter(progVisible).length - a.programs.filter(progVisible).length || a.name.localeCompare(b.name));
+    return backBtn() + `<h2>${list.length} funders</h2><p class="meta">Sorted by number of programs shared with DDF, then A–Z.</p><ul>${list.map(funderRow).join("")}</ul>`;
+  }
+  if (v.type === "programs") {
+    return backBtn() + `<h2>${vp.length} programs</h2><p class="meta">Newest first.</p><ul>${vp.slice().sort((a,b) => b.year - a.year || a.name.localeCompare(b.name)).map(programRow).join("")}</ul>`;
+  }
+  const top = vf.slice().sort((a,b) => b.programs.filter(progVisible).length - a.programs.filter(progVisible).length || a.name.localeCompare(b.name)).slice(0, 6);
+  return `<h2>How to read this map</h2>
+    <p>The dark dot in the middle is the <b>Doris Duke Foundation (DDF)</b>. Every other dot is a funder that put money into the same grant program as DDF.</p>
+    <p>Funders of the same program sit together, next to the program's name. <b>Click a dot, a line or a program name</b> to see the details here.</p>
+    <h3>Most frequent co-funders</h3><ul>${top.map(funderRow).join("")}</ul>
+    <p style="margin-top:12px"><button class="btn" data-view="funders">All funders</button> <button class="btn" data-view="programs">All programs</button></p>`;
+}
+$("panel").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  used();
+  if (b.dataset.back !== undefined) return back();
+  if (b.dataset.funder) return show({type: "funder", id: b.dataset.funder});
+  if (b.dataset.program) return show({type: "program", id: b.dataset.program});
+  if (b.dataset.view) return show({type: b.dataset.view});
+});
+
+/* ---------- render ---------- */
+function render(){
+  const v = state.stack[state.stack.length - 1];
+  const vp = D.programs.filter(progVisible), vf = others.filter(funderVisible);
+  const yr = years[state.yi];
+  // highlight set
+  let hl = null, selProg = null, selFunder = null;
+  if (v.type === "program") { selProg = P.get(v.id); hl = new Set(selProg.funders.map(c => c.id)); }
+  if (v.type === "funder") {
+    selFunder = F.get(v.id); hl = new Set([DDF, v.id]);
+    if (selFunder.isDDF) hl = null;
+    else selFunder.programs.filter(progVisible).forEach(p => p.funders.forEach(c => hl.add(c.id)));
+  }
+  root.classed("dim", !!hl).classed("names", !!hl && hl.size <= 12);
+  nodeSel.classed("hidden", d => !d.isDDF && !funderVisible(d))
+    .classed("hl", d => !!hl && hl.has(d.id)).classed("sel", d => selFunder === d)
+    .attr("tabindex", d => d.isDDF || funderVisible(d) ? 0 : -1);
+  textSel.classed("hidden", d => !d.isDDF && !funderVisible(d)).classed("hl", d => !!hl && hl.has(d.id)).classed("sel", d => selFunder === d);
+  const linkOn = l => l.programs.some(progVisible);
+  const linkHl = l => {
+    if (!hl) return false;
+    if (selProg) return l.programs.includes(selProg);
+    return l.a === selFunder || l.b === selFunder || (l.ddf && false);
+  };
+  ddfSel.classed("hidden", l => !linkOn(l)).classed("hl", l => selProg ? l.programs.includes(selProg) : (!!hl && l.b === selFunder))
+    .style("stroke-width", l => .9 + .9 * (l.programs.filter(progVisible).length - 1));
+  hitSel.classed("hidden", l => !linkOn(l));
+  coSel.classed("hidden", l => !linkOn(l)).classed("hl", linkHl)
+    .style("stroke-width", l => .6 + .5 * (l.programs.filter(progVisible).length - 1));
+  labSel.classed("hidden", p => !progVisible(p)).classed("on", p => selProg === p || (selFunder && !selFunder.isDDF && selFunder.programs.includes(p)))
+    .attr("tabindex", p => progVisible(p) ? 0 : -1);
+  // controls
+  chips.selectAll("button").attr("aria-pressed", a => String(a === state.area));
+  yearEl.value = state.yi;
+  $("yearOut").textContent = state.yi === years.length - 1 ? `${yr} (all years)` : String(yr);
+  $("bigyear").textContent = yr;
+  $("btnFunders").innerHTML = `<b>${vf.length}</b> funders`;
+  $("btnPrograms").innerHTML = `<b>${vp.length}</b> programs`;
+  jump.value = selProg ? selProg.id : "";
+  $("empty").style.display = vp.length ? "none" : "flex";
+  $("panel").innerHTML = panelHTML(v);
+}
+
+/* ---------- legend + about ---------- */
+(function(){
+  const sizes = [1e9, 5e9, 15e9].filter(v => v <= maxEndow * 1.01);
+  const circ = (r, fill, op) => `<svg width="${Math.max(2*r+4,14)}" height="${Math.max(2*r+4,14)}" aria-hidden="true"><circle cx="50%" cy="50%" r="${r}" fill="${fill}" fill-opacity="${op}"/></svg>`;
+  $("legend").innerHTML =
+    `<div><h2>Colour = DDF program area</h2>${areasUsed.map(a => `<div class="row"><span class="dot" style="background:${AREA_COLOR[a]}"></span>${esc(a)}</div>`).join("")}
+       <div class="row"><span class="dot" style="background:${MULTI}"></span>Funder active in several areas</div>
+       <div class="row"><span class="dot" style="background:var(--ink)"></span>Doris Duke Foundation (drawn larger, not to scale)</div></div>
+     <div><h2>Size = endowment</h2>${sizes.map(v => `<div class="row">${circ(rScale(v), "#8a8a8a", 1)}${money(v)}</div>`).join("")}
+       <div class="row">${circ(4, "#8a8a8a", .42)}Small and faint = endowment not found</div></div>
+     <div><h2>Lines</h2>
+       <div class="row"><svg width="34" height="10" aria-hidden="true"><line x1="0" y1="5" x2="34" y2="5" stroke="#191919" stroke-opacity=".5" stroke-width="2.6"/></svg>Shares a program with DDF</div>
+       <div class="row"><svg width="34" height="10" aria-hidden="true"><line x1="0" y1="5" x2="34" y2="5" stroke="#c2c2c2" stroke-width="1"/></svg>Two funders in the same program</div>
+       <div class="row" style="color:var(--ink2)">Thicker line = more programs shared.<br>Width does not show money.</div></div>`;
+  const nSrc = new Set(D.programs.flatMap(p => p.sources.concat(p.funders.map(c => c.source)))).size;
+  const nEnd = D.funders.filter(f => f.endowment).length;
+  $("aboutBody").innerHTML =
+    `<p><b>What this shows.</b> ${D.programs.length} grant programs in which the Doris Duke Foundation and at least one other funder pooled or co-funded money, and the ${D.funders.length - 1} funders involved. Researched on ${esc(D.meta.research_date)} from ${nSrc} public web pages; every funder-to-program link has a source, listed in each program's panel.</p>
+     <p><b>Words used for amounts.</b></p><ul>${Object.entries(D.meta.amount_kinds).map(([k, t]) => `<li><b>${esc(KIND_LABEL[k])}</b>: ${esc(t)}.</li>`).join("")}</ul>
+     <p><b>Pooled fund vs co-funded.</b> In a pooled fund, funders pay into one pot that is granted out together. Co-funded means each funder gives from its own budget toward the same program.</p>
+     <p><b>Caveats.</b></p><ul>
+       <li>Funder lists may be incomplete. Some programs name only launch-day funders or mention unnamed partners.</li>
+       <li>Amounts are not comparable across programs: a pledge, a goal and money already raised are different things. DDF's own share is known for only ${D.programs.filter(p => p.ddf_share_usd).length} programs.</li>
+       <li>Line width counts shared programs. It does not show how much money was given.</li>
+       <li>Endowment figures were found for ${nEnd} of ${D.funders.length} funders and come from different years. A missing figure means "not found", not "small".</li>
+       <li>${esc(D.meta.area_note)}</li>
+       <li>Each program has a confidence note. Where sources disagree, both versions are kept and flagged.</li></ul>
+     <p><a href="how-claude-built-this.html">How Claude built this</a></p>`;
+  $("sub").textContent = `${D.funders.length - 1} funders that pooled or co-funded ${D.programs.length} grant programs with DDF, ${years[0]}–${years[years.length - 1]}.`;
+})();
+
+render();
+window.__ddf = {state, nodes, show, resetAll};  // for automated tests
+})();
+</script>
+<noscript><p style="text-align:center">This visualization needs JavaScript.</p></noscript>
+</body>
+</html>
